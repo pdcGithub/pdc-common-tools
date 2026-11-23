@@ -12,6 +12,8 @@ package net.mickarea.tools.models.query.abstracts.impls;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
+import java.util.Arrays;
+import java.util.List;
 
 import net.mickarea.tools.models.query.abstracts.ADBValueToString;
 import net.mickarea.tools.utils.database.DBSQLInjectionUtil;
@@ -31,11 +33,19 @@ public class MySQLValueToString extends ADBValueToString {
 	}
 	
 	/**
-	 * 构造函数，这个转换对象是 关于 MySQL 数据库的。但是，它的数据类型字符串是传递过来的
+	 * 构造函数，这个转换对象是 关于 MySQL 数据库的。但是，它的数据类型字符串是传递过来的。
+	 * <p>本来不应该有参数传递的，但是考虑到 MYSQL 的处理方式有2种，所以可以传入其它 类型。但是，只能是 MYSQL 相关</p>
 	 * @param dbType 数据库类型信息。参考 DBSQLInjectionUtil 类的 DBTYPE
 	 */
 	public MySQLValueToString(String dbType) {
-		super(dbType);
+		// super 必须为函数的第一个语句
+		super();
+		// 初始化前，需要判断是否为 mysql 相关的类型
+		List<String> typesList = Arrays.asList(DBSQLInjectionUtil.DBTYPE_MYSQL, DBSQLInjectionUtil.DBTYPE_MYSQL_ANSI);
+		// 类型符合，则处理。
+		if(typesList.contains(dbType)) {
+			this.setTargetDbType(dbType);
+		}
 	}
 	
 	/**
@@ -69,7 +79,7 @@ public class MySQLValueToString extends ADBValueToString {
 			return tmpValue;
 		}
 		
-		// 如果是 java.util.Date 
+		// 如果是 java.util.Date (其实 java.sql.Date 是 java.util.Date 的子类)
 		if( oriValue instanceof java.util.Date) {
 			Timestamp t = new Timestamp(((java.util.Date) oriValue).getTime());
 			tmpValue = super.valueToString(t);

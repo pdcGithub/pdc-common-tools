@@ -22,6 +22,7 @@ import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 
@@ -83,6 +84,11 @@ public final class DBStaticUtil {
 	 * 数据库对象类型，存储过程
 	 */
 	public static String OBJ_TYPE_PROC = "proc";
+	
+	/**
+	 * 这是 SQL 语句类型的容器。用于判断 类型信息是否 符合要求。
+	 */
+	public static List<String> SQL_TYPE_LIST = Arrays.asList(SQL_TYPE_SELECT, SQL_TYPE_INSERT, SQL_TYPE_UPDATE, SQL_TYPE_DELETE);
 	
 	/**
 	 * 构造函数，私有

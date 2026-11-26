@@ -27,6 +27,7 @@ import java.util.stream.Collectors;
 import javax.sql.DataSource;
 
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -70,6 +71,16 @@ public class DatabasePoolManagerTester1 {
 		assertTrue(sqlserverChecker.check(), "MS SQL Server 2008+ 数据库测试不满足条件，无法连接数据库");
 		Stdout.mylogger.debug("MS SQL Server 2016 数据库连接测试，通过！");
 		
+	}
+	
+	/**
+	 * 每次跑单元测试函数前，都先确认数据库连接池以及初始化了。
+	 * 注意：初始化时间，可能达到5分钟以上，单元测试如果等 10 秒，可能线程中断，影响初始化。导致单元测试失败。
+	 * 所以，这里增加一个 beforeEach 的处理，保证单元测试开始前，这个管理对象是已经初始化完成的。
+	 */
+	@BeforeEach
+	void beforeEach() throws Exception {
+		DatabasePoolManager.getInstance();
 	}
 	
 	// ========================= 对于 DatabasePoolManager 这个类它会运行于多线程下，所以出了普通测试外，还要对它进行线程安全测试

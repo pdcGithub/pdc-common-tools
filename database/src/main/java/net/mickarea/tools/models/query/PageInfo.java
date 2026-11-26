@@ -148,7 +148,7 @@ public class PageInfo {
 	/**
 	 * 设置 数据分页后的总记录数（作为分页总记录数，最小是0，最大是 int 类型的最大值。不符合要求的值，不会设置）
 	 * @param totalCount 数据分页后的总记录数
-	 * @return 
+	 * @return 本对象的引用
 	 */
 	public PageInfo setTotalCount(int totalCount) {
 		// 如果符合要求，则设置

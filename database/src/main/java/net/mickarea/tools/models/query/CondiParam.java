@@ -259,6 +259,7 @@ public class CondiParam {
 	
 	/**
 	 * 获取 查询条件的 值。
+	 * @return 查询条件的 值。
 	 */
 	public Object getValue() {
 		return value;

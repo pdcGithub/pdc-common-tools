@@ -51,6 +51,7 @@ public class OrderParamList {
 	/**
 	 * 设置 排序字段对应的实体类名，主要用于实体的字段名称翻译。
 	 * @param entityClassName 排序字段对应的实体类名。注意，它需要带有 实体注解 才会设置进去。
+	 * @return 本对象的引用
 	 */
 	public OrderParamList setEntityClassName(Class<?> entityClassName) {
 		// 对于实体类，需要校验 实体注解

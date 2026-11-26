@@ -30,8 +30,7 @@ import net.mickarea.tools.utils.StrUtil;
 /**
  * 数据库操作中的参数校验类
  * @author Michael Pang (Dongcan Pang)
- * @version 1.0
- * @since 2023年7月14日-2023年10月21日
+ * @since 2023年7月14日
  */
 public final class DBValidUtil {
 

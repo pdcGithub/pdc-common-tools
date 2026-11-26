@@ -130,6 +130,7 @@ public class CondiParamList {
 	 * <p>每一个查询条件替换符以英文":"号为前缀 下面举例：</p>
 	 * <p>" :tel and :gender and (:id or :address1 or :address2) "</p>
 	 * @param sqlTemplate 条件语句模板字符串。如果不为 null 则设置。
+	 * @return 本对象的引用
 	 */
 	public CondiParamList setSqlTemplate(String sqlTemplate) {
 		// 如果不为 null 以及 空字符串 则设置。

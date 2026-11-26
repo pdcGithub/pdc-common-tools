@@ -18,8 +18,7 @@ import net.mickarea.tools.utils.StrUtil;
 /**
  * 数据库Sql语句防注入处理工具类
  * @author Michael Pang (Dongcan Pang)
- * @version 1.0
- * @since 2024年5月24日-2025年1月20日
+ * @since 2024年5月24日
  */
 public final class DBSQLInjectionUtil {
 	
@@ -55,6 +54,13 @@ public final class DBSQLInjectionUtil {
 			Arrays.asList(DBTYPE_DB2, DBTYPE_MYSQL, DBTYPE_MYSQL_ANSI, 
 						  DBTYPE_ORACLE, DBTYPE_MS_SQLSERVER, DBTYPE_DEFAULT);
 
+	/**
+	 * 定义一个私有构造函数。防止外部把 静态类 实例化。
+	 */
+	private DBSQLInjectionUtil() {
+		// TODO Auto-generated constructor stub
+	}
+	
 	/**
 	 * SQL 语句中的条件参数转换，将带特殊符号的SQL语句参数字符串，转换为合规的SQL语句参数字符串
 	 * @param dbType 数据库类型字符串(mysql, oracle, sqlserver, db2 等等)

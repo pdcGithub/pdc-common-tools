@@ -15,6 +15,7 @@ import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.List;
 
+import net.mickarea.tools.annotation.MyTableOrView;
 import net.mickarea.tools.models.SimpleDBData;
 import net.mickarea.tools.models.query.CondiParamList;
 import net.mickarea.tools.models.query.OrderParamList;
@@ -27,19 +28,19 @@ import net.mickarea.tools.utils.database.DBValidUtil;
 /**
  * 这里是关于 MySQL 的查询处理实现类。由于数据库较多，写在一个方法会很难维护，所以拆分开，一个数据库一个类。
  * @author Michael Pang (Dongcan Pang)
- * @version 1.0
  * @since 2024年10月24日
  */
 public class MysqlQuery {
 
 	/**
-	 * &gt;&gt;&nbsp;执行数据库映射类的实体数据查询（默认是分页查询，查询的分页默认值，可查看 PageInfo 类）
+	 * 执行 数据库映射类的实体 数据查询（默认是分页查询，查询的分页默认值，可查看 PageInfo 类）
+	 * <p>注意：conn 和 cls 校验不通过的话，会抛出异常。而其他参数，如果为 null 则内部会有一个空对象处理，不抛异常。</p>
 	 * @param <T> 与传入的 cls 类型相同
 	 * @param conn 数据库连接对象，由外部传入，用于保持事务一致性。（在方法内，这个连接不回收，由外部调用程序回收）
-	 * @param cls 数据库表或者视图的实体映射类
-	 * @param condiList 查询条件列表对象
-	 * @param orderList 排序条件列表对象
-	 * @param pageInfo 分页条件对象
+	 * @param cls 数据库表或者视图的实体映射类。必须有 MyTableOrView注解
+	 * @param condiList 查询条件列表对象。可以为null 或者 空对象，表示全表查询
+	 * @param orderList 排序条件列表对象。可以为null 或者 空对象，表示用第一列 升序排序
+	 * @param pageInfo 分页条件对象。可以为null。但是为null 的话，无法接收内部返回的分页信息。
 	 * @return 查询后返回的数据对象列表（如果查询失败或者无数据返回，则为null或者空列表对象）
 	 * @throws Exception 如果执行出错，就会抛出异常。
 	 */
@@ -52,9 +53,12 @@ public class MysqlQuery {
 		if(!StrUtil.isEmptyString(validString)) {
 			throw new Exception(validString);
 		}
-		validString = DBValidUtil.validateParams(cls);
-		if(!StrUtil.isEmptyString(validString)) {
-			throw new Exception(validString);
+		
+		// 判断是否为 实体类。这里不能是 虚拟实体VO。因为要从对象，转为 sql 语句。
+		if(cls==null || !cls.isAnnotationPresent(MyTableOrView.class)) {
+			String errMessage = "Parameter validation failed, "
+					+ "the entity object class cannot be null and must have the annotation @MyTableOrView.";
+			throw new Exception(errMessage);
 		}
 		
 		//处理排序、条件、分页参数、
@@ -116,7 +120,7 @@ public class MysqlQuery {
 			pageInfo.setTotalCount(totalCount);
 			pageInfo.setTotalPage(tocalPage);
 		}else {
-			throw new Exception("查询分页记录总数异常，请检查..."+sdb.getResponseInfo());
+			throw new Exception("An exception occurred while querying the total number of paginated records, please check."+sdb.getResponseInfo());
 		}
 		
 		//返回结果

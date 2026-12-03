@@ -558,7 +558,59 @@ public class MysqlQueryTester1 {
 			CondiParamList condiList = new CondiParamList();
 			OrderParamList orderList = new OrderParamList();
 			
-			// 测试 1条数据一页，观察分页是否正常
+			// ======================================== 测试 分页数为 -1，观察分页是否正常（如果数值小于1，不会设置进去，等于默认值）
+			PageInfo pageInfoErr1 = new PageInfo(1, -1);
+			
+			// 结果比对
+			List<Student> resultErr1P1 = MysqlQuery.queryEntity(conn, cls, condiList, orderList, pageInfoErr1);
+			assertTrue(!ListUtil.isEmptyList(resultErr1P1));
+			assertEquals(5, pageInfoErr1.getTotalCount()); // 共有5条记录
+			assertEquals(1, pageInfoErr1.getTotalPage());  // 共有1页
+			assertEquals(1, pageInfoErr1.getPageNum());    // 页码 1
+			assertEquals(20, pageInfoErr1.getPageSize());  // 分页大小 20
+			assertEquals(5, resultErr1P1.size());          // 分页后，第1页数据为 5条
+			assertEquals("S0000001", resultErr1P1.get(0).getStuNo());
+			
+			// ======================================== 测试 分页数为 0，观察分页是否正常（如果数值小于1，不会设置进去，等于默认值）
+			PageInfo pageInfoErr2 = new PageInfo(1, 0);
+			
+			// 结果比对
+			List<Student> resultErr2P1 = MysqlQuery.queryEntity(conn, cls, condiList, orderList, pageInfoErr2);
+			assertTrue(!ListUtil.isEmptyList(resultErr2P1));
+			assertEquals(5, pageInfoErr2.getTotalCount()); // 共有5条记录
+			assertEquals(1, pageInfoErr2.getTotalPage());  // 共有1页
+			assertEquals(1, pageInfoErr2.getPageNum());    // 页码 1
+			assertEquals(20, pageInfoErr2.getPageSize());  // 分页大小 20
+			assertEquals(5, resultErr2P1.size());          // 分页后，第1页数据为 5条
+			assertEquals("S0000001", resultErr2P1.get(0).getStuNo());
+			
+			// ======================================== 测试 页码为 -1，观察分页是否正常（如果数值小于1，不会设置进去，等于默认值）
+			PageInfo pageInfoErr3 = new PageInfo(-1, 20);
+			
+			// 结果比对
+			List<Student> resultErr3P1 = MysqlQuery.queryEntity(conn, cls, condiList, orderList, pageInfoErr3);
+			assertTrue(!ListUtil.isEmptyList(resultErr3P1));
+			assertEquals(5, pageInfoErr3.getTotalCount()); // 共有5条记录
+			assertEquals(1, pageInfoErr3.getTotalPage());  // 共有1页
+			assertEquals(1, pageInfoErr3.getPageNum());    // 页码 1
+			assertEquals(20, pageInfoErr3.getPageSize());  // 分页大小 20
+			assertEquals(5, resultErr3P1.size());          // 分页后，第1页数据为 5条
+			assertEquals("S0000001", resultErr3P1.get(0).getStuNo());
+			
+			// ======================================== 测试 页码为 0，观察分页是否正常（如果数值小于1，不会设置进去，等于默认值）
+			PageInfo pageInfoErr4 = new PageInfo(0, 20);
+			
+			// 结果比对
+			List<Student> resultErr4P1 = MysqlQuery.queryEntity(conn, cls, condiList, orderList, pageInfoErr4);
+			assertTrue(!ListUtil.isEmptyList(resultErr4P1));
+			assertEquals(5, pageInfoErr4.getTotalCount()); // 共有5条记录
+			assertEquals(1, pageInfoErr4.getTotalPage());  // 共有1页
+			assertEquals(1, pageInfoErr4.getPageNum());    // 页码 1
+			assertEquals(20, pageInfoErr4.getPageSize());  // 分页大小 20
+			assertEquals(5, resultErr4P1.size());          // 分页后，第1页数据为 5条
+			assertEquals("S0000001", resultErr4P1.get(0).getStuNo());
+			
+			// ======================================== 测试 1条数据一页，观察分页是否正常
 			PageInfo pageInfo1 = new PageInfo(1, 1);
 			
 			// 结果比对
@@ -577,7 +629,7 @@ public class MysqlQueryTester1 {
 			assertEquals(1, result1P2.size());          // 分页后，第2页数据为 1条
 			assertEquals("S0000002", result1P2.get(0).getStuNo());
 			
-			// 测试 2条数据一页，观察分页数据是否正常
+			// ======================================== 测试 2条数据一页，观察分页数据是否正常
 			PageInfo pageInfo2 = new PageInfo(1, 2);
 			
 			// 结果比对
@@ -598,7 +650,7 @@ public class MysqlQueryTester1 {
 			assertEquals("S0000003", result2P2.get(0).getStuNo());
 			assertEquals("S0000004", result2P2.get(1).getStuNo());
 			
-			// 测试 3条数据一页，观察分页数据是否正常
+			// ======================================== 测试 3条数据一页，观察分页数据是否正常
 			PageInfo pageInfo3 = new PageInfo(1, 3);
 			
 			// 结果比对
@@ -620,7 +672,7 @@ public class MysqlQueryTester1 {
 			assertEquals("S0000004", result3P2.get(0).getStuNo());
 			assertEquals("S0000005", result3P2.get(1).getStuNo());
 			
-			// 测试 4条数据一页，观察分页数据是否正常
+			// ======================================== 测试 4条数据一页，观察分页数据是否正常
 			PageInfo pageInfo4 = new PageInfo(1, 4);
 			
 			// 结果比对
@@ -642,7 +694,7 @@ public class MysqlQueryTester1 {
 			assertEquals(1, result4P2.size());          // 分页后，第2页数据为 1条
 			assertEquals("S0000005", result4P2.get(0).getStuNo());
 			
-			// 测试 5条数据一页，观察分页数据是否正常（分页大小大于 5，已经超出数据总量，等于默认情况）
+			// ======================================== 测试 5条数据一页，观察分页数据是否正常（分页大小大于 5，已经超出数据总量，等于默认情况）
 			PageInfo pageInfo5 = new PageInfo(1, 5);
 			
 			// 结果比对

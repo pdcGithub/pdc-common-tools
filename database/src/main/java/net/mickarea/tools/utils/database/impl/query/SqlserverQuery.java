@@ -15,10 +15,12 @@ import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.List;
 
+import net.mickarea.tools.annotation.MyTableOrView;
 import net.mickarea.tools.models.SimpleDBData;
 import net.mickarea.tools.models.query.CondiParamList;
 import net.mickarea.tools.models.query.OrderParamList;
 import net.mickarea.tools.models.query.PageInfo;
+import net.mickarea.tools.utils.Stdout;
 import net.mickarea.tools.utils.StrUtil;
 import net.mickarea.tools.utils.database.DBStaticUtil;
 import net.mickarea.tools.utils.database.DBStrUtil;
@@ -27,19 +29,18 @@ import net.mickarea.tools.utils.database.DBValidUtil;
 /**
  * 这里是关于 MS SQL Server 的查询处理实现类。由于数据库较多，写在一个方法会很难维护，所以拆分开，一个数据库一个类。
  * @author Michael Pang (Dongcan Pang)
- * @version 1.0
- * @since 2024年10月24日-2024年10月31日
+ * @since 2024年10月24日
  */
 public class SqlserverQuery {
 	
 	/**
-	 * &gt;&gt;&nbsp;执行数据库映射类的实体数据查询（默认是分页查询，查询的分页默认值，可查看 PageInfo 类）
+	 * 执行数据库映射类的实体数据查询（默认是分页查询，查询的分页默认值，可查看 PageInfo 类）
 	 * @param <T> 与传入的 cls 类型相同
 	 * @param conn 数据库连接对象，由外部传入，用于保持事务一致性。（在方法内，这个连接不回收，由外部调用程序回收）
-	 * @param cls 数据库表或者视图的实体映射类
-	 * @param condiList 查询条件列表对象
-	 * @param orderList 排序条件列表对象
-	 * @param pageInfo 分页条件对象
+	 * @param cls 数据库表或者视图的实体映射类。必须有 MyTableOrView注解
+	 * @param condiList 查询条件列表对象。可以为null 或者 空对象，表示全表查询
+	 * @param orderList 排序条件列表对象。可以为null 或者 空对象，表示用第一列 升序排序
+	 * @param pageInfo 分页条件对象。可以为null。但是为null 的话，无法接收内部返回的分页信息。
 	 * @return 查询后返回的数据对象列表（如果查询失败或者无数据返回，则为null或者空列表对象）
 	 * @throws Exception 如果执行出错，就会抛出异常。
 	 */
@@ -52,9 +53,12 @@ public class SqlserverQuery {
 		if(!StrUtil.isEmptyString(validString)) {
 			throw new Exception(validString);
 		}
-		validString = DBValidUtil.validateParams(cls);
-		if(!StrUtil.isEmptyString(validString)) {
-			throw new Exception(validString);
+		
+		// 判断是否为 实体类。这里不能是 虚拟实体VO。因为要从对象，转为 sql 语句。
+		if(cls==null || !cls.isAnnotationPresent(MyTableOrView.class)) {
+			String errMessage = "Parameter validation failed, "
+					+ "the entity object class cannot be null and must have the annotation @MyTableOrView.";
+			throw new Exception(errMessage);
 		}
 		
 		//处理排序、条件、分页参数、
@@ -68,7 +72,9 @@ public class SqlserverQuery {
 		//获取该表的第一个字段
 		String firstColName = DBStrUtil.getFirstColumnFromBeanClass(cls);
 		if(DBStrUtil.EXEC_ERROR.equalsIgnoreCase(firstColName)) {
-			throw new Exception("获取映射类 "+cls.getName()+" 所属表的第一个数据列名称异常。");
+			throw new Exception(
+				Stdout.fplToAnyWhere("An exception occurred while obtaining the first valid column name of entity class %s.", 
+					cls.getTypeName()));
 		}
 		
 		// 构造 2 条 sql 语句，一条用于 查询分页数据，一条用于 统计数据总数
@@ -91,7 +97,7 @@ public class SqlserverQuery {
 			whereInfo = "1=1";
 		}
 		
-		//查询的 order by 信息（因为 sql server 的 over 语句，order by 只能写字段名，所以要拼字段）
+		//查询的 order by 信息（因为 sql server 的 ROW_NUMBER() over() 语句，order by 只能写字段名，所以要拼字段）
 		String orderbyInfo = orderList.toSqlString();
 		if(StrUtil.isEmptyString(orderbyInfo)) {
 			orderbyInfo = firstColName + " asc ";
@@ -125,7 +131,7 @@ public class SqlserverQuery {
 			pageInfo.setTotalCount(totalCount);
 			pageInfo.setTotalPage(tocalPage);
 		}else {
-			throw new Exception("查询分页记录总数异常，请检查..."+sdb.getResponseInfo());
+			throw new Exception("An exception occurred while querying the total number of paginated records, please check."+sdb.getResponseInfo());
 		}
 		
 		//返回结果

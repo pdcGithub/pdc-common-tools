@@ -47,8 +47,7 @@ import net.mickarea.tools.utils.database.impl.query.SqlserverQuery;
 /**
  * 数据库操作的静态工具类
  * @author Michael Pang (Dongcan Pang)
- * @version 1.0
- * @since 2023年7月14日--2025年1月20日
+ * @since 2023年7月14日
  */
 public final class DBStaticUtil {
 
@@ -162,7 +161,7 @@ public final class DBStaticUtil {
 		
 		//关于条件参数的数据库类型处理（如果内部dbType 和 外部 dbType 不一致，则使用外部的）
 		if(condiList!=null && !dbType.equalsIgnoreCase(condiList.getDbType())) {
-			condiList.setCodec(dbType);
+			condiList.setDbType(dbType);
 		}
 		
 		//根据数据库类型，来处理

@@ -76,6 +76,14 @@
             <scope>test</scope>
         </dependency>
         
+        <!-- 这里从父 pom 引入一个 测试用的 jar。主要用于处理 几何数据 -->
+        <!-- 注意，这里的 scope 是 test。只用于测试 -->
+        <dependency>
+            <groupId>org.locationtech.jts</groupId>
+            <artifactId>jts-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        
     </dependencies>
 
 </project>

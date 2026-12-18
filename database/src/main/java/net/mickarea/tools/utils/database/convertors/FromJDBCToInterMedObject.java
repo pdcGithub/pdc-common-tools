@@ -19,6 +19,13 @@ import java.sql.ResultSet;
  * @since 2026年12月16日
  */
 public final class FromJDBCToInterMedObject {
+	
+	/**
+	 * 构造函数，私有。防止外部通过 new 创建实例
+	 */
+	private FromJDBCToInterMedObject() {
+		
+	}
 
 	/**
 	 * 根据从 JDBC 获取的原始数据对象，做一些类型转换，方便后续处理。如果是数字，统一转为 BigDecimal；时间统一处理为 Instant。
@@ -26,7 +33,7 @@ public final class FromJDBCToInterMedObject {
 	 * @param rs 结果集对象
 	 * @param colIndex 列号 从 1 开始
 	 * @return 转换后的中间存储对象
-	 * @throws Exception 如果执行异常，直接抛出错误。
+	 * @throws Exception 如果执行异常，直接抛出错误。可能的情况有：参数不在规定范围内，或者数据转换异常
 	 */
 	public static Object convert(ResultSet rs, int colIndex) throws Exception {
 		
@@ -37,7 +44,8 @@ public final class FromJDBCToInterMedObject {
 		if(rs==null || rs.isClosed()) throw new Exception("The parameter rs may be null or closed.");
 		
 		// 这里做一个简单的 colIndex 参数校验
-		if(colIndex <= 0) throw new Exception("The parameter colIndex should not be less than 1");
+		if(colIndex <= 0 || colIndex > rs.getMetaData().getColumnCount()) 
+			throw new Exception("The parameter colIndex should be between 1 and the number of columns");
 		
 		// 先做默认赋值（如果这里提取不出来，会抛 SQLException 异常）
 		result = rs.getObject(colIndex);

@@ -11,6 +11,10 @@ Copyright (c) 2022 - 2026 Michael Pang.
 package net.mickarea.tools.utils.database.convertors;
 
 import java.sql.ResultSet;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.OffsetTime;
+import java.time.ZonedDateTime;
 
 /**
  * 这是一个用于 数据库JDBC映射对象 处理的工具类。这里的处理方向是 从 JDBC映射对象，转换为中间存储对象。
@@ -71,6 +75,23 @@ public final class FromJDBCToInterMedObject {
 			|| result instanceof java.time.OffsetTime || result instanceof java.time.OffsetDateTime
 			|| result instanceof java.time.ZonedDateTime
 			|| result instanceof java.time.Instant) {
+			
+			// 对于有时区的类型，需要先提取出时区。否则，可能丢失原始偏移量，导致时间信息错误
+			if(result instanceof java.time.OffsetDateTime) {
+				OffsetDateTime tmpTime = rs.getObject(colIndex, OffsetDateTime.class);
+				result = tmpTime.toInstant();
+				return result;
+			}
+			if(result instanceof java.time.OffsetTime) {
+				OffsetTime tmpTime = rs.getObject(colIndex, OffsetTime.class);
+				result = tmpTime.atDate(LocalDate.of(1970, 1, 1)).toInstant(); // 没有日期的话，补一个日期
+				return result;
+			}
+			if(result instanceof java.time.ZonedDateTime) {
+				ZonedDateTime tmpTime = rs.getObject(colIndex, ZonedDateTime.class);
+				result = tmpTime.toInstant();
+				return result;
+			}
 			
 			// 先获取 java.sql.Timestamp 再转 Instant（对于无时区数据，在读取出时，会按照JVM的默认时区，进行一个时区转换）
 			// 比如：'2012-12-21' 在东八区，会转换为 2012-12-20T16:00:00Z。这是带时区的UTC时间。

@@ -12,7 +12,6 @@ package net.mickarea.tools.utils.database;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.math.BigDecimal;
 import java.sql.CallableStatement;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -23,7 +22,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Date;
 import java.util.List;
 
 import net.mickarea.tools.annotation.MyAutoIncrement;
@@ -40,6 +38,7 @@ import net.mickarea.tools.models.query.ProcParamList;
 import net.mickarea.tools.utils.ListUtil;
 import net.mickarea.tools.utils.Stdout;
 import net.mickarea.tools.utils.StrUtil;
+import net.mickarea.tools.utils.database.convertors.FromInterMedToBeanObject;
 import net.mickarea.tools.utils.database.convertors.FromJDBCToInterMedObject;
 import net.mickarea.tools.utils.database.impl.query.MysqlQuery;
 import net.mickarea.tools.utils.database.impl.query.OracleQuery;
@@ -382,31 +381,8 @@ public final class DBStaticUtil {
 						//        这里修改为根据映射类的属性所指定的类型，来设置数据类型。
 						Method m = cls.getMethod(setterName, targetType);
 						
-						// 对象类型转换（数字、时间）
-						Object targetObj = sdb.getData()[i][j];
-						
-						//不为 null 才执行 类型转换
-						if(targetObj!=null) {
-							
-							if(targetObj instanceof Number) {
-								// 如果 映射类的属性 为 数字类型，则转换
-								// 在获取 sdb 时，数字对象已经转为 BigDecimal 了，参考 translateDictInfoType 方法）
-								targetObj = translateNumberObj(targetObj, targetType);
-								
-							}else if(targetObj instanceof Timestamp
-									|| targetObj instanceof java.sql.Date) {
-								// 如果 数据库 为 java.sql.Timestamp ，但是映射类是 LocalDateTime 之类要转换
-								// 如果 数据库 为 java.sql.Date，但是映射类是 LocalDate 之类的要转换
-								targetObj = translateTimeObj(targetObj, targetType);
-								
-							}else if(targetObj instanceof LocalDateTime
-									&& targetType.getName().equalsIgnoreCase("java.sql.Timestamp")) {
-								//如果数据库返回的是 LocalDateTime 但是 目标类型是 java.sql.Timestamp
-								//这种情况比较少有，不过还是转换一下 （因为 jdk 1.8 之后 推荐用 java.time.* 下面的时间类型。
-								// 一般不会用到这代码，除非有特殊需要。目前就 MySQL 8+ 会返回 LocalDateTime ）
-								targetObj = Timestamp.valueOf((LocalDateTime)targetObj);
-							}
-						}
+						// 对象类型转换
+						Object targetObj = FromInterMedToBeanObject.convert(sdb.getData()[i][j], targetType);
 						
 						// 调用 setter 方法，设置 数值
 						try {
@@ -680,18 +656,8 @@ public final class DBStaticUtil {
 		SimpleDBData sdb = executeFunction(conn, functionName, params, virtualTable);
 		if(sdb.getResponseStatus().equalsIgnoreCase(OK) && sdb.getData()!=null) {
 			//必须是有数据才处理（如果是数字，时间，需要转换一次）
-			Object targetObj = sdb.getData()[0][0];
-			//
-			if(targetObj!=null && targetObj instanceof Number) {
-				// 对象类型转换（数字）
-				t = targetClass.cast(translateNumberObj(targetObj, targetClass));
-			}else if(targetObj!=null && targetObj instanceof Timestamp) {
-				// 对象类型转换（时间）
-				t = targetClass.cast(translateTimeObj(targetObj, targetClass));
-			}else {
-				//其它
-				t = targetClass.cast(targetObj);
-			}
+			Object targetObj = FromInterMedToBeanObject.convert(sdb.getData()[0][0], targetClass);
+			t = targetClass.cast(targetObj);
 		} else {
 			throw new Exception(Stdout.fplToAnyWhere("函数< %s >执行失败，异常信息：%s", functionName, sdb.getResponseInfo()));
 		}
@@ -1082,97 +1048,6 @@ public final class DBStaticUtil {
 		
 		//返回构造的语句
 		return sb.toString();
-	}
-	
-	/**
-	 * <p>如果传入的对象 oriObj 是 BigDecimal 类型，并且 targetType 是 Number 类型，则按照指定的 targetType 进行类型转换</p>
-	 * <p>在 loadSimpleDBData 处理中，已经将 Number 类型的数据转换为 BigDecimal 了，所以这里只需要根据 Java Bean 指定的类型转换</p>
-	 * @param oriObj 待处理的源对象
-	 * @param targetType 转换后的目标数据类型
-	 * @return 如果符合转换条件，则返回转换后的数据对象；如果不符合转换条件，则返回源对象，不进行转换。
-	 */
-	private static Object translateNumberObj(Object oriObj, Class<?> targetType) {
-		//结果对象
-		Object result = oriObj;
-		//转换的前提条件，oriObj是 BigDecimal 类型，targetType 是 Number 类型的子类，比如：Integer 之类的
-		if(oriObj!=null && targetType!=null && oriObj instanceof BigDecimal) {
-			//开始转换，主要类型有 Short, Integer, Long, BigInteger, Float, Double
-			String targetTypeName = targetType.getName();
-			switch(targetTypeName) {
-			case "java.lang.Short":
-				result = new Short(((BigDecimal)oriObj).shortValue());
-				break;
-			case "java.lang.Integer":
-				result = new Integer(((BigDecimal)oriObj).intValue());
-				break;
-			case "java.lang.Long":
-				result = new Long(((BigDecimal)oriObj).longValue());
-				break;
-			case "java.math.BigInteger":
-				result = ((BigDecimal)oriObj).toBigInteger();
-				break;
-			case "java.lang.Float":
-				result = new Float(((BigDecimal)oriObj).floatValue());
-				break;
-			case "java.lang.Double":
-				result = new Double(((BigDecimal)oriObj).doubleValue());
-				break;
-			default:
-				break;
-			}
-		}
-		return result;
-	}
-	
-	/**
-	 * <p>如果传入的对象 oriObj 是 java.sql.Timestamp 类型，并且 targetType 是  Date、LocalDateTime 类型，则按照指定的 targetType 进行类型转换</p>
-	 * <p>在 loadSimpleDBData 处理中，已经将 Number 类型的数据转换为 BigDecimal 了，所以这里只需要根据 Java Bean 指定的类型转换</p>
-	 * @param oriObj 待处理的源对象
-	 * @param targetType 转换后的目标数据类型
-	 * @return 如果符合转换条件，则返回转换后的数据对象；如果不符合转换条件，则返回源对象，不进行转换。
-	 */
-	private static Object translateTimeObj(Object oriObj, Class<?> targetType) {
-		//结果对象
-		Object result = oriObj;
-		
-		//转换的前提条件，oriObj是 Timestamp 类型，targetType 是 时间 类型，比如：Date 之类的
-		if(oriObj!=null && targetType!=null && oriObj instanceof Timestamp) {
-			//开始转换
-			String targetTypeName = targetType.getName();
-			switch(targetTypeName) {
-			case "java.util.Date":
-				result = new Date(((Timestamp)oriObj).getTime());
-				break;
-			case "java.time.LocalDate":
-				result = ((Timestamp)oriObj).toLocalDateTime().toLocalDate();
-				break;
-			case "java.time.LocalDateTime":
-				result = ((Timestamp)oriObj).toLocalDateTime();
-				break;
-			default:
-				break;
-			}
-		}
-		
-		// 关于 java.sql.Date 转 LocalDate 和 java.util.Date 的处理
-		if(oriObj!=null && targetType!=null && oriObj instanceof java.sql.Date) {
-			String targetTypeName = targetType.getName();
-			switch(targetTypeName) {
-			case "java.util.Date":
-				// java.sql.Date 是 java.util.Date 的子类，直接转类型即可
-				result = (java.util.Date)oriObj;
-				break;
-			case "java.time.LocalDate":
-				// 对于 java.sql.Date 的输出，就是一个日期字符串，比如：2024-12-17
-				// 因此转字符串，然后将字符串转换为 LocalDate 即可
-				result = LocalDate.parse(oriObj.toString());
-				break;
-			default:
-				break;
-			}
-		}
-		
-		return result;
 	}
 	
 	/**

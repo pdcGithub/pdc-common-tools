@@ -24,7 +24,6 @@ import java.util.concurrent.atomic.LongAccumulator;
 import java.util.concurrent.atomic.LongAdder;
 
 import net.mickarea.tools.utils.Stdout;
-import net.mickarea.tools.utils.StrUtil;
 
 /**
  * 这是一个用于 中间转储对象 处理的工具类。这里的处理方向是 从 中间存储对象 转换为 Java Bean 实际定义的对象数据类型。
@@ -152,10 +151,14 @@ public class FromInterMedToBeanObject {
 		// ===================================== 然后处理引用类型（这里不是核心函数，不做过多的处理，能转发给其它函数，则转发）
 		
 		// 如果 是数值处理，则转发给 BigDecimal 的处理函数。
+		// 这里限制了 Number ，所以后面，要补上 Character 和 String 
 		if(Number.class.isAssignableFrom(targetType)) return convertBigDecimalToOthers(tmpData, targetType);
 		
 		// 如果 转换的目标是字符串，则返回字符串
 		if(String.class.equals(targetType)) return interMedObj.toString();
+		
+		// 如果 是 Character ，则转换
+		if(Character.class.equals(targetType)) return new Character((char)(tmpData.intValue()));
 		
 		// ===================== 它一些没过滤到的类型，会返回本身。如果数据不吻合，则在 setter 方法设置值时，就会抛出异常
 		
@@ -375,9 +378,7 @@ public class FromInterMedToBeanObject {
 		// 定义默认的返回结果
 		Object result = interMedObj;
 		
-		// ============= 这里 利用 StrUtil 的工具 做一个简单的转换。
-		//               正常来说，数据库的字符串数据 是不应该转为其它数据的。但是这里允许一些简单的转换。可能抛出一些异常
-		result = StrUtil.autoConvert(interMedObj, targetType, null);
+		// ============= 这里 利用 StrUtil 的工具 做一个简单的转换。正常来说，数据库的字符串数据 是不应该转为其它数据的。
 		
 		// ============= 它一些没过滤到的类型，会返回本身。如果数据不吻合，则在 setter 方法设置值时，就会抛出异常
 		
